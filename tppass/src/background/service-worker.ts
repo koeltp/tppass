@@ -333,18 +333,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
 
         case MESSAGE_TYPES.SAVE_CREDENTIALS: {
-          console.log('TPPass Service Worker: SAVE_CREDENTIALS received', {
-            vaultUnlocked,
-            hasPassword: !!currentMasterPassword
-          });
-          
           if (!vaultUnlocked || !currentMasterPassword) {
-            console.log('TPPass Service Worker: Vault is locked');
             sendResponse({ success: false, error: '密码库未解锁' });
             break;
           }
           const { url, username, password } = payload;
-          console.log('TPPass Service Worker: Saving', { url, username });
           try {
             const hostname = new URL(url).hostname;
             
@@ -352,14 +345,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             const existingEntry = existingEntries.find(e => e.username === username);
             
             if (existingEntry) {
-              console.log('TPPass Service Worker: Updating existing entry');
               await updateEntry(currentMasterPassword, {
                 ...existingEntry,
                 password,
                 updatedAt: Date.now(),
               });
             } else {
-              console.log('TPPass Service Worker: Adding new entry');
               await addEntry(currentMasterPassword, {
                 url,
                 name: hostname,
@@ -368,10 +359,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
                 notes: '',
               });
             }
-            console.log('TPPass Service Worker: Save successful');
             sendResponse({ success: true });
           } catch (err: any) {
-            console.error('TPPass Service Worker: Save failed', err);
             sendResponse({ success: false, error: err.message || '保存失败' });
           }
           break;

@@ -207,17 +207,14 @@ function showSavePrompt(url: string, username: string, password: string): void {
 
   saveButton.addEventListener('click', async () => {
     if (capturedCredentials) {
-      console.log('TPPass: Saving credentials for', capturedCredentials.url);
       const response = await sendMessage(MESSAGE_TYPES.SAVE_CREDENTIALS, {
         url: capturedCredentials.url,
         username: capturedCredentials.username,
         password: capturedCredentials.password,
       });
-      console.log('TPPass: Save response', response);
       if (response?.success) {
         showSaveSuccess();
       } else {
-        console.error('TPPass: Save failed', response?.error);
         alert('保存失败: ' + (response?.error || '未知错误'));
       }
     }
@@ -735,22 +732,17 @@ function showAccountSelectorDirect(entries: VaultEntry[]): void {
 }
 
 function watchForms(): void {
-  console.log('TPPass: 开始监听表单...');
-  
   // 监听传统 <form> 标签内的表单提交
   const forms = document.querySelectorAll('form');
-  console.log('TPPass: 找到表单数量:', forms.length);
   
   forms.forEach((form) => {
     watchForFormSubmission(form as HTMLFormElement, (username, password) => {
-      console.log('TPPass: 捕获到表单提交:', { username, password: '***' });
       captureCredentialsForLater(username, password);
     });
   });
 
   // 监听不在 <form> 标签内的密码输入框（现代 SPA 网站常用）
   const passwordInputs = document.querySelectorAll<HTMLInputElement>('input[type="password"]');
-  console.log('TPPass: 找到密码输入框数量:', passwordInputs.length);
   
   passwordInputs.forEach((passwordField) => {
     // 检查是否已经在 form 内（避免重复监听）
@@ -758,12 +750,10 @@ function watchForms(): void {
     
     // 获取附近的提交按钮
     const submitButton = findSubmitButtonNearPassword(passwordField);
-    console.log('TPPass: 密码框附近找到提交按钮:', !!submitButton);
     
     if (submitButton) {
       const handler = () => {
         const username = findUsernameFieldNearPassword(passwordField);
-        console.log('TPPass: 点击提交按钮，捕获凭证:', { username: username?.value || '', password: '***' });
         if (passwordField?.value) {
           captureCredentialsForLater(username?.value || '', passwordField.value);
         }
@@ -890,7 +880,6 @@ async function checkForPendingCredentials(): Promise<void> {
         }
       } catch (error) {
         // 如果查询失败（比如 vault 未解锁），仍然显示保存提示
-        console.log('TPPass: Vault query failed, showing save prompt anyway');
       }
 
       // 没有完全匹配的条目，显示保存提示

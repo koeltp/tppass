@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         popup: 'src/popup/index.html',
         options: 'src/options/index.html',
+        vault: 'src/vault/index.html',
       },
     },
   },
