@@ -20,6 +20,7 @@ const App: React.FC = () => {
   const [pendingCredentials, setPendingCredentials] = useState<{ url: string; username: string; password: string; timestamp: number } | null>(null);
   const [rememberPassword, setRememberPassword] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'favorites' | 'recents'>('all');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   useEffect(() => {
     (async () => {
@@ -258,6 +259,28 @@ const App: React.FC = () => {
                 onChange={(e) => handleSearch(e.target.value)}
               />
             </div>
+            <button className="btn btn-vault" onClick={() => setViewMode(viewMode === 'list' ? 'grid' : 'list')} title="切换视图">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                {viewMode === 'list' ? (
+                  <>
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="6" x2="3.01" y2="6" />
+                    <line x1="3" y1="12" x2="3.01" y2="12" />
+                    <line x1="3" y1="18" x2="3.01" y2="18" />
+                  </>
+                )}
+              </svg>
+              <span>Vault</span>
+            </button>
             <button className="btn btn-icon" onClick={handleStartAdd} title="添加密码">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 5v14M5 12h14" />
@@ -310,7 +333,7 @@ const App: React.FC = () => {
           )}
 
           {/* 密码列表 */}
-          <div className="password-list">
+          <div className={`password-list ${viewMode === 'grid' ? 'grid-view' : ''}`}>
             {filteredEntries.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon">📭</div>
@@ -318,6 +341,97 @@ const App: React.FC = () => {
                 <button className="btn btn-primary" onClick={handleStartAdd}>
                   添加第一个密码
                 </button>
+              </div>
+            ) : viewMode === 'grid' ? (
+              <div className="grid-container">
+                {filteredEntries.map((entry) => (
+                  <div key={entry.id} className="password-grid-card" onClick={() => {
+                    const tabs = chrome.tabs.query({ active: true, currentWindow: true });
+                    tabs.then((tabsResult) => {
+                      if (tabsResult[0].id) {
+                        chrome.tabs.sendMessage(tabsResult[0].id, { 
+                          type: 'tppass_autofill',
+                          username: entry.username,
+                          password: entry.password
+                        });
+                      }
+                    });
+                  }}>
+                    <div className="grid-card-header">
+                      <img 
+                        src={getFaviconUrl(entry.url)} 
+                        alt=""
+                        className="grid-favicon"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                      <div className="grid-lock-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                      </div>
+                    </div>
+                    <div className="grid-card-name">{entry.name}</div>
+                    <div className="grid-card-username">{entry.username}</div>
+                    <div className="grid-card-actions">
+                      <button 
+                        className="grid-action-btn" 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard.writeText(entry.username);
+                        }}
+                        title="复制用户名"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M8 11h4" />
+                        </svg>
+                      </button>
+                      <button 
+                        className="grid-action-btn" 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard.writeText(entry.password);
+                        }}
+                        title="复制密码"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      </button>
+                      <button 
+                        className="grid-action-btn" 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingEntry(entry); 
+                          setView('edit'); 
+                        }}
+                        title="编辑"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                      </button>
+                      <button 
+                        className="grid-action-btn danger" 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(entry.id);
+                        }}
+                        title="删除"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               filteredEntries.map((entry) => (
